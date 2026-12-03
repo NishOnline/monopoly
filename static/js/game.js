@@ -2320,7 +2320,7 @@ class RichupGame {
       if (state.active_event) {
         const ev = state.active_event;
         eventContainer.innerHTML = `
-          <div class="active-event-banner">
+          <div class="active-event-banner" title="${this.escapeHtml(ev.description)}" data-event-msg="${this.escapeHtml(ev.emoji + ' ' + ev.name + ': ' + ev.description)}" onclick="game.showToast(this.getAttribute('data-event-msg'))">
             <span class="event-banner-badge">⚡ MARKET EVENT</span>
             <span class="event-banner-title">${ev.emoji} ${ev.name} (${ev.remaining_rounds} ${ev.remaining_rounds === 1 ? 'round' : 'rounds'} left)</span>
             <span class="event-banner-desc">${ev.description}</span>

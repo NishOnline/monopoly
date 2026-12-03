@@ -5790,44 +5790,80 @@ body:has(#screen-welcome.active) .top-nav {
 
   /* Compact Center Command Deck on mobile so buttons never cover board tiles */
   .board-center {
-    padding: 8px 6px;
+    padding: 5px 5px;
     justify-content: space-evenly;
+    gap: 2px;
     overflow: hidden;
   }
 
+  .active-event-banner {
+    padding: 3px 7px;
+    margin-bottom: 2px;
+    border-radius: 6px;
+    gap: 1px;
+    cursor: pointer;
+  }
+
+  .event-banner-badge {
+    display: none;
+  }
+
+  .event-banner-title {
+    font-size: 0.68rem;
+    line-height: 1.15;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .event-banner-desc {
+    font-size: 0.58rem;
+    line-height: 1.15;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .center-top-bar {
+    flex-shrink: 0;
+  }
+
   .turn-pill {
-    padding: 3px 8px;
-    font-size: 0.72rem;
-    gap: 5px;
+    padding: 2px 7px;
+    font-size: 0.68rem;
+    gap: 4px;
   }
 
   .timer-box {
-    padding: 2px 7px;
-    font-size: 0.74rem;
+    padding: 2px 6px;
+    font-size: 0.7rem;
   }
 
   .center-arena {
-    gap: 6px;
+    gap: 4px;
+    flex-shrink: 1;
+    min-height: 0;
   }
 
   .dice-container {
-    margin: 2px 0 4px;
-    gap: 16px;
+    margin: 1px 0 2px;
+    gap: 14px;
   }
 
   .status-prompt {
-    font-size: 0.75rem;
-    line-height: 1.15;
+    font-size: 0.7rem;
+    line-height: 1.12;
     min-height: 0;
   }
 
   .center-controls {
-    gap: 5px;
+    gap: 4px;
+    flex-shrink: 0;
   }
 
   .action-btn {
-    padding: 6px 10px;
-    font-size: 0.72rem;
+    padding: 5px 8px;
+    font-size: 0.68rem;
     gap: 4px;
     border-radius: 6px;
   }
