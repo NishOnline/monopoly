@@ -12,6 +12,7 @@ import re
 import time
 import uuid
 from typing import Dict, Set
+import aiohttp
 from aiohttp import web, WSMsgType
 
 from game.engine import GameRoom, AVATARS, COLORS
