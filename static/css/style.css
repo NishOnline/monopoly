@@ -713,191 +713,335 @@ body {
   height: 100%;
 }
 
-/* ================= Board Themes (Classic & Extended Warm Cream & Mahogany Board Replica) ================= */
-.monopoly-board.map-classic,
-.monopoly-board.map-extended {
-  background-color: #774120 !important;
-  border: 3px solid #5a3016 !important;
-  box-shadow: 0 16px 45px rgba(50, 25, 10, 0.75), inset 0 0 20px rgba(0, 0, 0, 0.45) !important;
+/* ================= Map Geometry vs. Board Themes (Clean Token Architecture) ================= */
+
+/* Map Geometry: Classic (11x11) vs Extended (13x13) Color Bar Offsets */
+.monopoly-board.map-classic .edge-top .color-bar {
+  top: 4px; left: 6px; right: 6px; height: 11px; border-radius: 6px;
+}
+.monopoly-board.map-classic .edge-bottom .color-bar {
+  bottom: 4px; left: 6px; right: 6px; height: 11px; border-radius: 6px;
+}
+.monopoly-board.map-classic .edge-left .color-bar {
+  top: 6px; bottom: 6px; left: 4px; width: 11px; border-radius: 6px;
+}
+.monopoly-board.map-classic .edge-right .color-bar {
+  top: 6px; bottom: 6px; right: 4px; width: 11px; border-radius: 6px;
 }
 
-.monopoly-board.map-classic .board-center,
-.monopoly-board.map-extended .board-center {
-  background: radial-gradient(circle at center, #2e170b 0%, #170d06 100%) !important;
-  border: 1.5px solid rgba(255, 230, 200, 0.1) !important;
+/* Clear top/bottom padding so price pills never overlap color-bars */
+.monopoly-board.map-classic .tile.edge-top:has(.color-bar) {
+  padding-top: 18px;
+}
+.monopoly-board.map-classic .tile.edge-bottom:has(.color-bar) {
+  padding-bottom: 18px;
 }
 
-.monopoly-board.map-classic .center-logo-wrap .big-logo,
-.monopoly-board.map-extended .center-logo-wrap .big-logo {
-  color: #fcefd9 !important;
-  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.6) !important;
+.monopoly-board.map-extended .edge-top .color-bar {
+  top: 3px; left: 4px; right: 4px; height: 9px; border-radius: 5px;
+}
+.monopoly-board.map-extended .edge-bottom .color-bar {
+  bottom: 3px; left: 4px; right: 4px; height: 9px; border-radius: 5px;
+}
+.monopoly-board.map-extended .edge-left .color-bar {
+  top: 4px; bottom: 4px; left: 3px; width: 9px; border-radius: 5px;
+}
+.monopoly-board.map-extended .edge-right .color-bar {
+  top: 4px; bottom: 4px; right: 3px; width: 9px; border-radius: 5px;
+}
+.monopoly-board.map-extended .tile.edge-top:has(.color-bar) {
+  padding-top: 14px;
+}
+.monopoly-board.map-extended .tile.edge-bottom:has(.color-bar) {
+  padding-bottom: 14px;
 }
 
-.monopoly-board.map-classic .tile,
-.monopoly-board.map-extended .tile {
+/* ----------------------------------------------------------------
+   THEME 1: Warm Parchment & Mahogany (.theme-classic)
+   ---------------------------------------------------------------- */
+.monopoly-board.theme-classic {
+  background-color: #774120;
+  border: 3px solid #5a3016;
+  box-shadow: 0 16px 45px rgba(50, 25, 10, 0.75), inset 0 0 20px rgba(0, 0, 0, 0.45);
+}
+
+.monopoly-board.theme-classic .board-center {
+  background: radial-gradient(circle at center, #2e170b 0%, #170d06 100%);
+  border: 1.5px solid rgba(255, 230, 200, 0.12);
+}
+
+.monopoly-board.theme-classic .center-logo-wrap .big-logo,
+.monopoly-board.theme-classic .center-watermark .big-logo {
+  color: #fcefd9;
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.6);
+}
+
+.monopoly-board.theme-classic .tile {
   background: #fcefd9;
   border: 1px solid rgba(119, 65, 32, 0.28);
   border-radius: 8px;
   box-shadow: 0 3px 8px rgba(70, 35, 12, 0.2), inset 0 1px 2px rgba(255, 255, 255, 0.6);
 }
 
-.monopoly-board.map-classic .tile:hover,
-.monopoly-board.map-extended .tile:hover {
+.monopoly-board.theme-classic .tile:hover {
   box-shadow: 0 6px 14px rgba(70, 35, 12, 0.35);
   border-color: rgba(119, 65, 32, 0.55);
 }
 
-.monopoly-board.map-classic .richup-city-name,
-.monopoly-board.map-extended .richup-city-name {
-  color: #2e1b10 !important;
+.monopoly-board.theme-classic .tile.tile-owned {
+  background: linear-gradient(135deg, color-mix(in srgb, var(--owner-color, #3b82f6) 16%, #fcefd9) 0%, #fcefd9 100%);
+  border-color: var(--owner-color, #3b82f6);
+  box-shadow: 0 4px 14px color-mix(in srgb, var(--owner-color, #3b82f6) 28%, transparent);
+}
+
+.monopoly-board.theme-classic .richup-city-name {
+  color: #2e1b10;
   font-weight: 800;
   text-shadow: none;
 }
 
-.monopoly-board.map-classic .richup-price-tag,
-.monopoly-board.map-extended .richup-price-tag {
+.monopoly-board.theme-classic .richup-price-tag {
   background: #ffffff;
   color: #2e1b10;
   border: 1px solid rgba(119, 65, 32, 0.2);
   box-shadow: 0 2px 5px rgba(70, 35, 12, 0.15);
   font-weight: 800;
+  text-shadow: none;
 }
 
-.monopoly-board.map-classic .richup-flag-circle,
-.monopoly-board.map-extended .richup-flag-circle {
+.monopoly-board.theme-classic .tile.tile-owned .richup-price-tag {
+  background-color: var(--owner-color, #3b82f6);
+  color: #ffffff;
+  border-color: var(--owner-color, #3b82f6);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
+}
+
+.monopoly-board.theme-classic .richup-flag-circle {
   background: #ffffff;
   border: 1.5px solid rgba(119, 65, 32, 0.22);
   box-shadow: 0 2px 5px rgba(70, 35, 12, 0.2);
 }
 
-/* Inset Rounded Pill Color Bars */
-.monopoly-board.map-classic .color-bar,
-.monopoly-board.map-extended .color-bar {
-  background-color: #fce5c0 !important;
+.monopoly-board.theme-classic .color-bar {
+  background-color: #fce5c0;
   border: 1.5px solid #ebd0ad;
   box-shadow: inset 0 1px 2px rgba(119, 65, 32, 0.08);
 }
 
-.monopoly-board.map-classic .edge-top .color-bar {
-  top: 4px; left: 6px; right: 6px; height: 11px;
-  border-radius: 6px;
+.monopoly-board.theme-classic .tile.tile-owned .color-bar {
+  background-color: var(--owner-color, #3b82f6);
+  border-color: var(--owner-color, #3b82f6);
+  box-shadow: 0 0 8px color-mix(in srgb, var(--owner-color, #3b82f6) 55%, transparent);
 }
 
-.monopoly-board.map-classic .edge-bottom .color-bar {
-  bottom: 4px; left: 6px; right: 6px; height: 11px;
-  border-radius: 6px;
+.monopoly-board.theme-classic .tile-railroad .color-bar {
+  background-color: #fce5c0;
+  background-image: repeating-linear-gradient(0deg, #8c532b 0px, #8c532b 2px, transparent 2px, transparent 6px);
+  border: 1.5px solid #ebd0ad;
 }
 
-.monopoly-board.map-classic .edge-left .color-bar {
-  top: 6px; bottom: 6px; left: 4px; width: 11px;
-  border-radius: 6px;
+.monopoly-board.theme-classic .tile-railroad.tile-owned .color-bar {
+  background-color: var(--owner-color, #3b82f6);
+  background-image: repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.45) 0px, rgba(255, 255, 255, 0.45) 2px, transparent 2px, transparent 6px);
+  border-color: var(--owner-color, #3b82f6);
 }
 
-.monopoly-board.map-classic .edge-right .color-bar {
-  top: 6px; bottom: 6px; right: 4px; width: 11px;
-  border-radius: 6px;
+.monopoly-board.theme-classic .tile-chest,
+.monopoly-board.theme-classic .tile-chance,
+.monopoly-board.theme-classic .tile-tax,
+.monopoly-board.theme-classic .tile-utility,
+.monopoly-board.theme-classic .tile-railroad,
+.monopoly-board.theme-classic .tile-special-gas,
+.monopoly-board.theme-classic .tile-corner {
+  background: #fdf3e4;
+  border-color: rgba(119, 65, 32, 0.3);
 }
 
-/* Extended 13x13 Inset Rounded Pill Color Bars */
-.monopoly-board.map-extended .edge-top .color-bar {
-  top: 3px; left: 4px; right: 4px; height: 9px;
-  border-radius: 5px;
-}
-
-.monopoly-board.map-extended .edge-bottom .color-bar {
-  bottom: 3px; left: 4px; right: 4px; height: 9px;
-  border-radius: 5px;
-}
-
-.monopoly-board.map-extended .edge-left .color-bar {
-  top: 4px; bottom: 4px; left: 3px; width: 9px;
-  border-radius: 5px;
-}
-
-.monopoly-board.map-extended .edge-right .color-bar {
-  top: 4px; bottom: 4px; right: 3px; width: 9px;
-  border-radius: 5px;
-}
-
-/* Railroad Bar Tracks */
-.monopoly-board.map-classic .tile-railroad .color-bar,
-.monopoly-board.map-extended .tile-railroad .color-bar {
-  background-color: #fce5c0 !important;
-  background-image: repeating-linear-gradient(0deg, #8c532b 0px, #8c532b 2px, transparent 2px, transparent 6px) !important;
-  border: 1.5px solid #ebd0ad !important;
-}
-
-/* Special tiles on Classic and Extended maps matching warm aesthetic */
-.monopoly-board.map-classic .tile-chest,
-.monopoly-board.map-extended .tile-chest,
-.monopoly-board.map-classic .tile-chance,
-.monopoly-board.map-extended .tile-chance,
-.monopoly-board.map-classic .tile-tax,
-.monopoly-board.map-extended .tile-tax,
-.monopoly-board.map-classic .tile-utility,
-.monopoly-board.map-extended .tile-utility,
-.monopoly-board.map-classic .tile-railroad,
-.monopoly-board.map-extended .tile-railroad,
-.monopoly-board.map-classic .tile-special-gas,
-.monopoly-board.map-extended .tile-special-gas,
-.monopoly-board.map-classic .tile-2,
-.monopoly-board.map-classic .tile-17,
-.monopoly-board.map-classic .tile-33,
-.monopoly-board.map-classic .tile-8,
-.monopoly-board.map-classic .tile-22,
-.monopoly-board.map-classic .tile-36,
-.monopoly-board.map-classic .tile-5,
-.monopoly-board.map-classic .tile-15,
-.monopoly-board.map-classic .tile-25,
-.monopoly-board.map-classic .tile-35,
-.monopoly-board.map-classic .tile-12,
-.monopoly-board.map-classic .tile-27,
-.monopoly-board.map-classic .tile-4,
-.monopoly-board.map-classic .tile-38 {
-  background: #fdf3e4 !important;
-  border-color: rgba(119, 65, 32, 0.28) !important;
-}
-
-/* Corners */
-.monopoly-board.map-classic .tile-corner,
-.monopoly-board.map-extended .tile-corner {
-  background: #fdf3e4 !important;
-  border-color: rgba(119, 65, 32, 0.3) !important;
-}
-
-.monopoly-board.map-classic .corner-jail-passing,
-.monopoly-board.map-extended .corner-jail-passing {
-  color: #6e4324 !important;
-}
-
-.monopoly-board.map-classic .corner-jail-label,
-.monopoly-board.map-extended .corner-jail-label {
-  color: #8c2a2a !important;
-}
-
-.monopoly-board.map-classic .corner-vacation-title,
-.monopoly-board.map-extended .corner-vacation-title {
-  color: #2e1b10 !important;
-}
-
-.monopoly-board.map-classic .corner-vacation-icon svg,
-.monopoly-board.map-extended .corner-vacation-icon svg {
+.monopoly-board.theme-classic .corner-jail-passing { color: #6e4324; }
+.monopoly-board.theme-classic .corner-jail-label   { color: #8c2a2a; }
+.monopoly-board.theme-classic .corner-vacation-title { color: #2e1b10; }
+.monopoly-board.theme-classic .corner-vacation-icon svg {
   filter: drop-shadow(0 2px 4px rgba(119, 65, 32, 0.3));
 }
+.monopoly-board.theme-classic .vacation-jackpot-pill {
+  background: rgba(119, 65, 32, 0.12);
+  color: #b45309;
+  border: 1px solid rgba(180, 83, 9, 0.3);
+  box-shadow: none;
+}
+.monopoly-board.theme-classic .corner-gotojail-title { color: #8c2a2a; }
 
-.monopoly-board.map-classic .vacation-jackpot-pill,
-.monopoly-board.map-extended .vacation-jackpot-pill {
-  background: rgba(119, 65, 32, 0.12) !important;
-  color: #b45309 !important;
-  border: 1px solid rgba(180, 83, 9, 0.3) !important;
+/* ----------------------------------------------------------------
+   THEME 2: Reimagined Midnight Glass & Neon (.theme-midnight)
+   ---------------------------------------------------------------- */
+.monopoly-board.theme-midnight {
+  background: linear-gradient(145deg, #0b1121 0%, #060913 100%);
+  border: 2.5px solid rgba(99, 102, 241, 0.34);
+  gap: 2.5px;
+  padding: 4px;
+  box-shadow:
+    0 22px 58px rgba(0, 0, 0, 0.88),
+    0 0 38px rgba(56, 189, 248, 0.14),
+    inset 0 0 24px rgba(15, 23, 42, 0.85);
 }
 
-.monopoly-board.map-classic .corner-gotojail-title,
-.monopoly-board.map-extended .corner-gotojail-title {
-  color: #8c2a2a !important;
+.monopoly-board.theme-midnight .board-center {
+  background: radial-gradient(circle at 50% 42%, #17233d 0%, #0c1326 68%, #070b15 100%);
+  border: 1px solid rgba(148, 163, 184, 0.16);
+  box-shadow: inset 0 0 38px rgba(56, 189, 248, 0.08);
+  border-radius: 10px;
 }
 
-/* Tile Base Styling - Richup 1-1 Replica */
+.monopoly-board.theme-midnight .center-watermark span.big-logo {
+  color: #93c5fd;
+  opacity: 0.9;
+  text-shadow: 0 0 28px rgba(56, 189, 248, 0.35);
+}
+
+.monopoly-board.theme-midnight .turn-pill {
+  background: rgba(15, 23, 42, 0.8);
+  border: 1px solid rgba(148, 163, 184, 0.25);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+}
+
+.monopoly-board.theme-midnight .timer-box {
+  background: rgba(15, 23, 42, 0.85);
+  border: 1px solid rgba(56, 189, 248, 0.32);
+}
+
+.monopoly-board.theme-midnight .tile {
+  background: linear-gradient(165deg, #1b2540 0%, #101729 100%);
+  border: 1px solid rgba(148, 163, 184, 0.18);
+  border-radius: 8px;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+.monopoly-board.theme-midnight .tile:hover {
+  transform: translateY(-2px) scale(1.02);
+  z-index: 15;
+  border-color: rgba(56, 189, 248, 0.55);
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.72), 0 0 14px rgba(56, 189, 248, 0.22);
+}
+
+/* Jewel-toned group color stripe on unowned properties */
+.monopoly-board.theme-midnight .color-bar {
+  background-color: color-mix(in srgb, var(--group-color, #475569) 62%, #0f172a);
+  border: 1px solid color-mix(in srgb, var(--group-color, #64748b) 78%, #ffffff 15%);
+  box-shadow: 0 0 6px color-mix(in srgb, var(--group-color, #475569) 35%, transparent);
+}
+
+/* Owned property neon obsidian aura */
+.monopoly-board.theme-midnight .tile.tile-owned {
+  background: linear-gradient(
+    165deg,
+    color-mix(in srgb, var(--owner-color, #3b82f6) 28%, #162038) 0%,
+    color-mix(in srgb, var(--owner-color, #3b82f6) 10%, #0d1424) 100%
+  );
+  border-color: color-mix(in srgb, var(--owner-color, #3b82f6) 82%, #ffffff 12%);
+  box-shadow:
+    0 4px 16px color-mix(in srgb, var(--owner-color, #3b82f6) 34%, transparent),
+    inset 0 1px 0 rgba(255, 255, 255, 0.14);
+}
+
+.monopoly-board.theme-midnight .tile.tile-owned .color-bar {
+  background-color: var(--owner-color, #3b82f6);
+  border-color: color-mix(in srgb, var(--owner-color, #3b82f6) 85%, #ffffff 25%);
+  box-shadow: 0 0 11px color-mix(in srgb, var(--owner-color, #3b82f6) 80%, transparent);
+}
+
+/* Keep property set identity visible on flag ring even after someone buys it */
+.monopoly-board.theme-midnight .tile.tile-owned[data-group]:not([data-group=""]) .richup-flag-circle {
+  box-shadow: 0 0 0 2px var(--group-color, transparent), 0 2px 6px rgba(0, 0, 0, 0.65);
+}
+
+.monopoly-board.theme-midnight .richup-city-name {
+  color: #f8fafc;
+  font-weight: 800;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.85);
+}
+
+.monopoly-board.theme-midnight .richup-price-tag {
+  background: rgba(15, 23, 42, 0.86);
+  color: #7dd3fc;
+  border: 1px solid rgba(56, 189, 248, 0.3);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  font-weight: 800;
+  text-shadow: none;
+}
+
+.monopoly-board.theme-midnight .tile.tile-owned .richup-price-tag {
+  background-color: var(--owner-color, #3b82f6);
+  color: #ffffff;
+  border-color: rgba(255, 255, 255, 0.35);
+  box-shadow: 0 2px 8px color-mix(in srgb, var(--owner-color, #3b82f6) 50%, transparent);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.55);
+}
+
+.monopoly-board.theme-midnight .richup-flag-circle {
+  background: #0f172a;
+  border: 1.5px solid rgba(255, 255, 255, 0.28);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.65);
+}
+
+/* Midnight Special Tiles (Works on BOTH Classic 40 & Extended 48) */
+.monopoly-board.theme-midnight .tile-chest {
+  background: linear-gradient(155deg, #2d1f10 0%, #141326 100%);
+  border-color: rgba(245, 158, 11, 0.34);
+}
+.monopoly-board.theme-midnight .tile-chance {
+  background: linear-gradient(155deg, #32122e 0%, #141326 100%);
+  border-color: rgba(236, 72, 153, 0.38);
+}
+.monopoly-board.theme-midnight .tile-railroad {
+  background: linear-gradient(155deg, #1b2a42 0%, #0e1628 100%);
+  border-color: rgba(148, 163, 184, 0.32);
+}
+.monopoly-board.theme-midnight .tile-railroad .color-bar {
+  background-color: rgba(56, 189, 248, 0.18);
+  background-image: repeating-linear-gradient(0deg, #94a3b8 0px, #94a3b8 2px, transparent 2px, transparent 6px);
+  border-color: rgba(148, 163, 184, 0.45);
+}
+.monopoly-board.theme-midnight .tile-railroad.tile-owned .color-bar {
+  background-color: var(--owner-color, #3b82f6);
+  background-image: repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.55) 0px, rgba(255, 255, 255, 0.55) 2px, transparent 2px, transparent 6px);
+  border-color: var(--owner-color, #3b82f6);
+}
+.monopoly-board.theme-midnight .tile-utility {
+  background: linear-gradient(155deg, #103247 0%, #0f1628 100%);
+  border-color: rgba(56, 189, 248, 0.36);
+}
+.monopoly-board.theme-midnight .tile-special-gas {
+  background: linear-gradient(155deg, #381e0b 0%, #121524 100%);
+  border-color: rgba(249, 115, 22, 0.4);
+}
+.monopoly-board.theme-midnight .tile-tax {
+  background: linear-gradient(155deg, #2a1421 0%, #121524 100%);
+  border-color: rgba(244, 63, 94, 0.34);
+}
+
+/* Midnight Corner Portals */
+.monopoly-board.theme-midnight .tile-corner-start {
+  background: radial-gradient(circle at center, #065f46 0%, #022c22 100%);
+  border: 1.5px solid rgba(52, 211, 153, 0.75);
+  box-shadow: inset 0 0 18px rgba(16, 185, 129, 0.35);
+}
+.monopoly-board.theme-midnight .tile-corner-jail {
+  background: radial-gradient(circle at center, #1e293b 0%, #0f172a 100%);
+  border: 1.5px solid rgba(100, 116, 139, 0.65);
+  box-shadow: inset 0 0 16px rgba(15, 23, 42, 0.8);
+}
+.monopoly-board.theme-midnight .tile-corner-vacation {
+  background: radial-gradient(circle at center, #0c4a6e 0%, #082f49 100%);
+  border: 1.5px solid rgba(56, 189, 248, 0.7);
+  box-shadow: inset 0 0 18px rgba(14, 165, 233, 0.32);
+}
+.monopoly-board.theme-midnight .tile-corner-gotojail {
+  background: radial-gradient(circle at center, #4c0519 0%, #1c0914 100%);
+  border: 1.5px solid rgba(244, 63, 94, 0.75);
+  box-shadow: inset 0 0 18px rgba(244, 63, 94, 0.32);
+}
+
+/* Base Tile Layout Styling */
 .tile {
   background: linear-gradient(180deg, #1d1b38 0%, #131224 100%);
   border: 1px solid rgba(255, 255, 255, 0.08);
@@ -915,39 +1059,6 @@ body {
   z-index: 15;
   box-shadow: 0 10px 24px rgba(0, 0, 0, 0.7), inset 0 0 12px rgba(255, 255, 255, 0.1);
   border-color: rgba(255, 255, 255, 0.25);
-}
-
-/* Distinct Special Tile Aesthetics Matching Richup.io World Tour */
-/* Water Company */
-.tile-27 {
-  background: linear-gradient(135deg, #0e7490 0%, #0c2d3a 100%) !important;
-  border-color: rgba(6, 182, 212, 0.5) !important;
-}
-/* Power Company */
-.tile-12 {
-  background: linear-gradient(135deg, #2e2609 0%, #141324 100%) !important;
-  border-color: rgba(234, 179, 8, 0.45) !important;
-}
-/* Treasure (Chests) */
-.tile-2, .tile-17, .tile-33 {
-  background: linear-gradient(135deg, #2b1a0a 0%, #141324 100%) !important;
-  border-color: rgba(245, 158, 11, 0.3) !important;
-}
-/* Surprise (Chances) */
-.tile-8, .tile-22, .tile-36 {
-  background: linear-gradient(135deg, #300c24 0%, #141324 100%) !important;
-  border-color: rgba(236, 72, 153, 0.35) !important;
-}
-/* Airports (TLV, MUC, CDG, JFK) */
-.tile-5, .tile-15, .tile-25, .tile-35, .tile-6, .tile-18, .tile-30, .tile-42 {
-  background: linear-gradient(135deg, #1b2537 0%, #101522 100%) !important;
-  border-color: rgba(148, 163, 184, 0.3) !important;
-}
-
-/* Gas Company */
-.tile-gas, .tile-special-gas {
-  background: linear-gradient(135deg, #361d06 0%, #141324 100%) !important;
-  border-color: rgba(249, 115, 22, 0.45) !important;
 }
 
 /* Richup Circular Flag Badge */
@@ -1353,8 +1464,8 @@ body {
 
 /* Corner 0: START */
 .tile-corner-start {
-  background: radial-gradient(circle at center, #064e3b 0%, #022c22 100%) !important;
-  border: 1.5px solid #10b981 !important;
+  background: radial-gradient(circle at center, #064e3b 0%, #022c22 100%);
+  border: 1.5px solid #10b981;
   box-shadow: inset 0 0 16px rgba(16, 185, 129, 0.35);
 }
 
@@ -1384,8 +1495,8 @@ body {
 
 /* Corner 10: Jail (Passing by / In Prison) */
 .tile-corner-jail {
-  background: #121422 !important;
-  border: 1.5px solid #334155 !important;
+  background: #121422;
+  border: 1.5px solid #334155;
   box-shadow: inset 0 0 14px rgba(51, 65, 85, 0.4);
 }
 
@@ -1433,8 +1544,8 @@ body {
 
 /* Corner 20: Vacation */
 .tile-corner-vacation {
-  background: radial-gradient(circle at center, #064e3b 0%, #0c4a6e 100%) !important;
-  border: 1.5px solid #0284c7 !important;
+  background: radial-gradient(circle at center, #064e3b 0%, #0c4a6e 100%);
+  border: 1.5px solid #0284c7;
   box-shadow: inset 0 0 16px rgba(2, 132, 199, 0.35);
 }
 
@@ -1476,8 +1587,8 @@ body {
 
 /* Corner 30: Go to prison */
 .tile-corner-gotojail {
-  background: radial-gradient(circle at center, #450a0a 0%, #171120 100%) !important;
-  border: 1.5px solid #ef4444 !important;
+  background: radial-gradient(circle at center, #450a0a 0%, #171120 100%);
+  border: 1.5px solid #ef4444;
   box-shadow: inset 0 0 16px rgba(239, 68, 68, 0.3);
 }
 
@@ -5791,6 +5902,12 @@ body:has(#screen-welcome.active) .top-nav {
   .monopoly-board.map-classic .edge-right .color-bar {
     top: 2px; bottom: 2px; right: 2px; width: 6px; border-radius: 3px;
   }
+  .monopoly-board.map-classic .tile.edge-top:has(.color-bar) {
+    padding-top: 10px;
+  }
+  .monopoly-board.map-classic .tile.edge-bottom:has(.color-bar) {
+    padding-bottom: 10px;
+  }
 
   /* Extended 13x13 Map Mobile Visibility */
   .monopoly-board.map-extended .tile-corner {
@@ -5849,6 +5966,12 @@ body:has(#screen-welcome.active) .top-nav {
   }
   .monopoly-board.map-extended .edge-right .color-bar {
     top: 2px; bottom: 2px; right: 1.5px; width: 5px; border-radius: 3px;
+  }
+  .monopoly-board.map-extended .tile.edge-top:has(.color-bar) {
+    padding-top: 8px;
+  }
+  .monopoly-board.map-extended .tile.edge-bottom:has(.color-bar) {
+    padding-bottom: 8px;
   }
   .monopoly-board.map-extended .player-token {
     width: 15px;
@@ -6089,6 +6212,13 @@ body:has(#screen-welcome.active) .top-nav {
   filter: grayscale(0.9) !important;
   pointer-events: none !important;
   cursor: not-allowed !important;
+}
+
+/* Vibrant cosmic accent for Midnight ✨ Board Styling option */
+#segmented-board-style .seg-opt[data-val="midnight"].active {
+  background: linear-gradient(135deg, rgba(56, 189, 248, 0.28), rgba(99, 102, 241, 0.34)) !important;
+  color: #7dd3fc !important;
+  box-shadow: 0 0 14px rgba(56, 189, 248, 0.4);
 }
 
 

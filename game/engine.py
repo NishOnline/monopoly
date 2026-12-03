@@ -25,6 +25,7 @@ DEFAULT_SETTINGS = {
     "advanced_shops": True,
     "random_events": True,
     "map": "classic",
+    "board_style": "classic",
     "is_public": False,
     "bot_difficulty": "balanced",
     "game_mode": "individual"
@@ -173,6 +174,10 @@ class GameRoom:
                 mode = str(v).lower()
                 if mode in ["individual", "alliances"]:
                     self.settings[k] = mode
+            elif k == "board_style":
+                style = str(v).lower()
+                if style in ["classic", "midnight"]:
+                    self.settings[k] = style
             elif k in self.settings:
                 self.settings[k] = v
         if "map" in new_settings and self.state == "LOBBY":

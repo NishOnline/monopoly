@@ -377,6 +377,29 @@ class SoundEngine {
             osc.stop(now + idx * 0.065 + 0.19);
         });
     }
+
+    tradeDeclined() {
+        if (!this.enabled) return;
+        this.init();
+        if (this.ctx && this.ctx.state === 'suspended') {
+            this.ctx.resume();
+        }
+        const now = this.ctx.currentTime;
+        // Gentle descending two-note tone when a trade is declined (A4 -> Eb4)
+        const notes = [440, 311.13];
+        notes.forEach((freq, idx) => {
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(freq, now + idx * 0.1);
+            gain.gain.setValueAtTime(0.22, now + idx * 0.1);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.1 + 0.22);
+            osc.connect(gain);
+            gain.connect(this.ctx.destination);
+            osc.start(now + idx * 0.1);
+            osc.stop(now + idx * 0.1 + 0.23);
+        });
+    }
 }
 
 window.soundEngine = new SoundEngine();

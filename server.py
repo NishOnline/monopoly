@@ -299,6 +299,10 @@ async def handle_ws(request):
                             mode = str(new_settings["game_mode"]).lower().strip()
                             if mode in ["individual", "alliances"]:
                                 room.settings["game_mode"] = mode
+                        if "board_style" in new_settings:
+                            style = str(new_settings["board_style"]).lower().strip()
+                            if style in ["classic", "midnight"]:
+                                room.settings["board_style"] = style
                         room.update_settings(new_settings)
                         await broadcast_room(current_room_id)
 

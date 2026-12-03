@@ -104,6 +104,7 @@ class RichupGame {
     this.selectedAvatar = '🚗';
     this.selectedColor = '#ef4444';
     this.selectedBotDifficulty = 'balanced';
+    this.selectedBoardStyle = localStorage.getItem('richup_board_style') || 'classic';
 
     // Animation tracking
     this.previousPositions = {};
@@ -144,6 +145,16 @@ class RichupGame {
   }
 
   initDOM() {
+    // Light / Dark Board Mode toggle
+    this.applyBoardThemeUI(this.selectedBoardStyle);
+    const themeBtn = document.getElementById('btn-theme-toggle');
+    if (themeBtn) {
+      themeBtn.addEventListener('click', () => {
+        const nextStyle = this.selectedBoardStyle === 'midnight' ? 'classic' : 'midnight';
+        this.setBoardStyle(nextStyle);
+      });
+    }
+
     // Sound engine toggle
     const soundBtn = document.getElementById('btn-sound-toggle');
     if (soundBtn) {
@@ -1273,6 +1284,38 @@ class RichupGame {
     });
   }
 
+  setBoardStyle(styleVal) {
+    const val = (styleVal || 'classic').toLowerCase().trim();
+    if (!['classic', 'midnight'].includes(val)) return;
+
+    this.selectedBoardStyle = val;
+    localStorage.setItem('richup_board_style', val);
+    this.applyBoardThemeUI(val);
+  }
+
+  applyBoardThemeUI(styleVal) {
+    const val = (styleVal || this.selectedBoardStyle || localStorage.getItem('richup_board_style') || 'classic').toLowerCase().trim();
+    this.selectedBoardStyle = val;
+
+    const isDark = (val === 'midnight');
+    const icon = isDark ? '🌙' : '☀️';
+    const title = isDark ? 'Dark Mode (Midnight) — Click for Light Mode' : 'Light Mode (Parchment) — Click for Dark Mode';
+
+    ['btn-theme-toggle', 'btn-theme-main'].forEach(id => {
+      const btn = document.getElementById(id);
+      if (btn) {
+        btn.innerHTML = icon;
+        btn.title = title;
+      }
+    });
+
+    const board = document.getElementById('monopoly-board');
+    if (board) {
+      board.classList.toggle('theme-midnight', isDark);
+      board.classList.toggle('theme-classic', !isDark);
+    }
+  }
+
   setBotDifficulty(diffVal) {
     const val = (diffVal || '').toLowerCase().trim();
     if (!['conscious', 'balanced', 'determined'].includes(val)) return;
@@ -1448,6 +1491,7 @@ class RichupGame {
       let currentMap = data.settings.map || 'classic';
       if (currentMap === 'standard') currentMap = 'classic';
       this.syncMapSegmented(currentMap);
+      this.applyBoardThemeUI(this.selectedBoardStyle);
       if (this.mapsData && this.mapsData[currentMap] && (!this.boardData || this.boardData.map !== currentMap)) {
         this.boardData = { ...this.mapsData[currentMap], map: currentMap, maps: this.mapsData };
         this.renderBoardSkeleton();
@@ -1687,6 +1731,9 @@ class RichupGame {
             this.showToast(`Trade with ${this.escapeHtml(partnerName)} accepted! 🎉`);
           } else if (t.status === 'DECLINED') {
             this.showToast(`Trade with ${this.escapeHtml(partnerName)} declined ❌`, 'error');
+            if (window.soundEngine && typeof window.soundEngine.tradeDeclined === 'function') {
+              window.soundEngine.tradeDeclined();
+            }
           }
         }
       });
@@ -1759,8 +1806,11 @@ class RichupGame {
     const tiles = this.boardData.tiles;
     const totalTiles = tiles.length; // 40 (standard) or 48 (extended)
     const isExtended = totalTiles === 48;
+    const activeStyle = this.selectedBoardStyle || localStorage.getItem('richup_board_style') || 'classic';
     board.classList.toggle('map-extended', isExtended);
     board.classList.toggle('map-classic', !isExtended);
+    board.classList.toggle('theme-midnight', activeStyle === 'midnight');
+    board.classList.toggle('theme-classic', activeStyle !== 'midnight');
 
     const sideLen = Math.floor(totalTiles / 4); // 10 for std, 12 for ext
     const gridSize = sideLen + 1; // 11 for std, 13 for ext
@@ -1904,8 +1954,14 @@ class RichupGame {
         `;
       }
 
+      const groupColor = (tile.group && this.boardData.color_groups && this.boardData.color_groups[tile.group])
+        ? this.boardData.color_groups[tile.group].color
+        : '';
+      const groupStyleAttr = groupColor ? `--group-color:${groupColor};` : '';
+      const groupDataAttr = tile.group ? `data-group="${tile.group}"` : '';
+
       html += `
-        <div class="tile ${extraClass}" id="tile-slot-${id}" style="grid-column:${col}; grid-row:${row};" onclick="game.inspectProperty(${id})">
+        <div class="tile ${extraClass}" id="tile-slot-${id}" ${groupDataAttr} style="grid-column:${col}; grid-row:${row};${groupStyleAttr}" onclick="game.inspectProperty(${id})">
           ${content}
           <div class="tokens-container" id="tokens-tile-${id}"></div>
         </div>
@@ -1948,36 +2004,38 @@ class RichupGame {
       const ownerEl = document.getElementById(`owner-tile-${tile.id}`);
       const priceEl = document.getElementById(`price-tag-tile-${tile.id}`);
 
-      // Property ownership styling matching warm board design (Classic & Extended):
-      // Each unowned property shares the same warm parchment color with a slightly darker cream bar.
-      // When owned by a player, ONLY the bar changes to that player's color with subtle glow, and price tag shows player color
+      // Clean CSS-variable driven ownership styling (supports both Classic Parchment & Midnight Glass themes)
       if (state.owner && playersById[state.owner]) {
         const owner = playersById[state.owner];
+        if (tileSlot) {
+          tileSlot.classList.add('tile-owned');
+          tileSlot.style.setProperty('--owner-color', owner.color);
+          tileSlot.style.removeProperty('background');
+          tileSlot.style.removeProperty('border-color');
+          tileSlot.style.removeProperty('box-shadow');
+        }
         if (colorBar) {
           colorBar.style.display = 'block';
-          colorBar.style.setProperty('background-color', owner.color, 'important');
-          colorBar.style.setProperty('border-color', owner.color, 'important');
-          colorBar.style.boxShadow = `0 0 8px ${owner.color}80`;
-        }
-        if (tileSlot) {
-          tileSlot.style.setProperty('background', `linear-gradient(135deg, ${owner.color}24 0%, #fcefd9 100%)`, 'important');
-          tileSlot.style.setProperty('border-color', owner.color, 'important');
-          tileSlot.style.boxShadow = `0 4px 14px ${owner.color}35`;
+          colorBar.style.removeProperty('background-color');
+          colorBar.style.removeProperty('border-color');
+          colorBar.style.removeProperty('box-shadow');
         }
         if (ownerEl) {
           ownerEl.style.display = 'none';
         }
       } else {
+        if (tileSlot) {
+          tileSlot.classList.remove('tile-owned');
+          tileSlot.style.removeProperty('--owner-color');
+          tileSlot.style.removeProperty('background');
+          tileSlot.style.removeProperty('border-color');
+          tileSlot.style.removeProperty('box-shadow');
+        }
         if (colorBar) {
           colorBar.style.display = 'block';
-          colorBar.style.setProperty('background-color', '#fce5c0', 'important');
-          colorBar.style.setProperty('border-color', '#ebd0ad', 'important');
-          colorBar.style.boxShadow = 'none';
-        }
-        if (tileSlot) {
-          tileSlot.style.setProperty('background', '#fcefd9', 'important');
-          tileSlot.style.setProperty('border-color', 'rgba(119, 65, 32, 0.28)', 'important');
-          tileSlot.style.boxShadow = '';
+          colorBar.style.removeProperty('background-color');
+          colorBar.style.removeProperty('border-color');
+          colorBar.style.removeProperty('box-shadow');
         }
         if (ownerEl) {
           ownerEl.style.display = 'none';
@@ -2024,20 +2082,20 @@ class RichupGame {
 
             priceEl.innerHTML = badgeHtml;
           } else {
-            // 0 houses, 0 shops: restore original price pill
+            // 0 houses, 0 shops: let CSS theme style owned price pill using --owner-color
             priceEl.className = 'richup-price-tag';
-            priceEl.style.backgroundColor = owner.color;
-            priceEl.style.color = '#ffffff';
-            priceEl.style.borderColor = owner.color;
+            priceEl.style.backgroundColor = '';
+            priceEl.style.color = '';
+            priceEl.style.borderColor = '';
             priceEl.style.display = tile.price ? 'inline-flex' : 'none';
             priceEl.textContent = tile.price ? `${tile.price}$` : '';
           }
         } else {
-          // Unowned: restore original price pill
+          // Unowned: let CSS theme style unowned price pill cleanly
           priceEl.className = 'richup-price-tag';
-          priceEl.style.backgroundColor = '#ffffff';
-          priceEl.style.color = '#2e1b10';
-          priceEl.style.borderColor = 'rgba(119, 65, 32, 0.2)';
+          priceEl.style.backgroundColor = '';
+          priceEl.style.color = '';
+          priceEl.style.borderColor = '';
           priceEl.style.display = tile.price ? 'inline-flex' : 'none';
           priceEl.textContent = tile.price ? `${tile.price}$` : '';
         }
