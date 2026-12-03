@@ -923,11 +923,11 @@ body {
   box-shadow: 0 10px 24px rgba(0, 0, 0, 0.72), 0 0 14px rgba(56, 189, 248, 0.22);
 }
 
-/* Jewel-toned group color stripe on unowned properties */
+/* Recessed dark/black color bar on unowned properties in Dark Mode (lights up when owned) */
 .monopoly-board.theme-midnight .color-bar {
-  background-color: color-mix(in srgb, var(--group-color, #475569) 62%, #0f172a);
-  border: 1px solid color-mix(in srgb, var(--group-color, #64748b) 78%, #ffffff 15%);
-  box-shadow: 0 0 6px color-mix(in srgb, var(--group-color, #475569) 35%, transparent);
+  background-color: #0b1121;
+  border: 1px solid rgba(148, 163, 184, 0.22);
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.7);
 }
 
 /* Owned property neon obsidian aura */
@@ -2973,6 +2973,10 @@ body {
   border-radius: 16px;
   width: 100%;
   max-width: 480px;
+  max-height: calc(100vh - 32px);
+  max-height: calc(100dvh - 32px);
+  display: flex;
+  flex-direction: column;
   box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.75);
   overflow: hidden;
   animation: modal-pop 0.2s cubic-bezier(0.16, 1, 0.3, 1);
@@ -2984,6 +2988,7 @@ body {
 }
 
 .modal-header {
+  flex-shrink: 0;
   padding: 16px 20px;
   border-bottom: 1px solid var(--border-color);
   display: flex;
@@ -3010,6 +3015,10 @@ body {
 
 .modal-body {
   padding: 20px;
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
 }
 
 /* Property Deed Card Modal */
