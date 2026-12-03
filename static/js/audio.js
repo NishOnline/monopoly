@@ -354,6 +354,29 @@ class SoundEngine {
             osc.stop(now + idx * 0.08 + 0.17);
         });
     }
+
+    tradeSent() {
+        if (!this.enabled) return;
+        this.init();
+        if (this.ctx && this.ctx.state === 'suspended') {
+            this.ctx.resume();
+        }
+        const now = this.ctx.currentTime;
+        // Crisp 3-note handshake alert chime (C5 -> E5 -> G5)
+        const notes = [523.25, 659.25, 783.99];
+        notes.forEach((freq, idx) => {
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(freq, now + idx * 0.065);
+            gain.gain.setValueAtTime(0.22, now + idx * 0.065);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.065 + 0.18);
+            osc.connect(gain);
+            gain.connect(this.ctx.destination);
+            osc.start(now + idx * 0.065);
+            osc.stop(now + idx * 0.065 + 0.19);
+        });
+    }
 }
 
 window.soundEngine = new SoundEngine();

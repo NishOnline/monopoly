@@ -1397,6 +1397,10 @@ class RichupGame {
       this.isSpectator = false;
       const specPill = document.getElementById('nav-spectator-pill');
       if (specPill) specPill.style.display = 'none';
+      if (myPlayerInList.color) {
+        this.selectedColor = myPlayerInList.color;
+        localStorage.setItem('richup_player_color', myPlayerInList.color);
+      }
     }
 
     if (data.state === 'LOBBY') {
@@ -1662,6 +1666,15 @@ class RichupGame {
     // 6. Jackpot change sound
     if (curr.free_parking_pool > (prev.free_parking_pool || 0)) {
       window.soundEngine.moneyGain();
+    }
+
+    // 6b. Sound when someone sends a new or negotiated trade
+    if (curr.active_trades && prev.active_trades) {
+      const prevActiveIds = new Set(prev.active_trades.map(t => t.id));
+      const hasNewTrade = curr.active_trades.some(t => t.status === 'PENDING' && !prevActiveIds.has(t.id));
+      if (hasNewTrade && window.soundEngine && typeof window.soundEngine.tradeSent === 'function') {
+        window.soundEngine.tradeSent();
+      }
     }
 
     // 7. Toast notification when a trade is accepted or declined
@@ -3931,7 +3944,13 @@ class RichupGame {
       return;
     }
 
+    // Avoid re-rendering modal DOM while it is already open for the same trade
+    if (modal && modal.classList.contains('active') && this.currentIncomingTradeId === incoming.id) {
+      return;
+    }
+
     this.currentIncomingTradeId = incoming.id;
+    this._incomingTradeOpenedAt = Date.now();
 
     const content = document.getElementById('incoming-trade-content');
     if (content) {
@@ -4007,6 +4026,10 @@ class RichupGame {
   }
 
   respondTrade(tradeId, accept) {
+    // Prevent accidental tap-through if incoming trade modal just popped up under the user's finger
+    if (accept && this._incomingTradeOpenedAt && (Date.now() - this._incomingTradeOpenedAt < 600)) {
+      return;
+    }
     this.sendAction({
       action: 'RESPOND_TRADE',
       tradeId: tradeId,

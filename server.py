@@ -169,12 +169,13 @@ async def handle_ws(request):
                         p = room.players[player_id]
                         p["connected"] = True
                         p["disconnect_deadline"] = None
-                        if player_name:
-                            p["name"] = player_name
-                        if data.get("avatar") and is_valid_avatar(data["avatar"]):
-                            p["avatar"] = data["avatar"].strip()[:12]
-                        if data.get("color") and data["color"] in COLORS:
-                            p["color"] = data["color"]
+                        # Preserve the player's existing name, avatar, and color on reconnect
+                        # (only allow updating color in LOBBY if it is not already taken by another player)
+                        if room.state == "LOBBY":
+                            if data.get("color") and data["color"] in COLORS:
+                                used_colors = {op["color"] for pid, op in room.players.items() if pid != player_id}
+                                if data["color"] not in used_colors:
+                                    p["color"] = data["color"]
 
                         # Close and remove any old stale lingering websockets for this player in this room
                         for old_sock, meta in list(socket_meta.items()):
