@@ -184,6 +184,19 @@ body {
   transform: translateY(-1px);
 }
 
+.nav-svg-icon {
+  width: 18px;
+  height: 18px;
+  display: block;
+  color: #f8fafc;
+}
+
+.richup-top-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
 /* ================= Viewport Containers ================= */
 .app-container {
   flex: 1;
