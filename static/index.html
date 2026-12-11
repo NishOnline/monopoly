@@ -36,8 +36,30 @@
     </div>
 
     <div class="nav-right">
-      <button class="icon-btn" id="btn-theme-toggle" title="Toggle Light / Dark Board Mode"><svg class="nav-svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="5" fill="currentColor" stroke="none"/><line x1="12" y1="2" x2="12" y2="4"/><line x1="12" y1="20" x2="12" y2="22"/><line x1="2" y1="12" x2="4" y2="12"/><line x1="20" y1="12" x2="22" y2="12"/><line x1="4.93" y1="4.93" x2="6.34" y2="6.34"/><line x1="17.66" y1="17.66" x2="19.07" y2="19.07"/><line x1="19.07" y1="4.93" x2="17.66" y2="6.34"/><line x1="6.34" y1="17.66" x2="4.93" y2="19.07"/></svg></button>
-      <button class="icon-btn" id="btn-sound-toggle" title="Toggle Sound"><svg class="nav-svg-icon" viewBox="0 0 26 24" fill="none"><path d="M2.5 9.5C2.5 8.95 2.95 8.5 3.5 8.5H6.8L11.7 4.4C12.35 3.85 13.35 4.31 13.35 5.16V18.84C13.35 19.69 12.35 20.15 11.7 19.6L6.8 15.5H3.5C2.95 15.5 2.5 15.05 2.5 14.5V9.5Z" fill="currentColor"/><path d="M16 9.1C16.85 9.95 17.3 10.95 17.3 12C17.3 13.05 16.85 14.05 16 14.9" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M18.6 6.6C20.05 8.05 20.8 9.9 20.8 12C20.8 14.1 20.05 15.95 18.6 17.4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M21.2 4.2C23.25 6.3 24.3 8.95 24.3 12C24.3 15.05 23.25 17.7 21.2 19.8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+      <button class="icon-btn" id="btn-theme-toggle" title="Toggle Light / Dark Board Mode"><svg class="nav-svg-icon"
+          viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+          <circle cx="12" cy="12" r="5" fill="currentColor" stroke="none" />
+          <line x1="12" y1="2" x2="12" y2="4" />
+          <line x1="12" y1="20" x2="12" y2="22" />
+          <line x1="2" y1="12" x2="4" y2="12" />
+          <line x1="20" y1="12" x2="22" y2="12" />
+          <line x1="4.93" y1="4.93" x2="6.34" y2="6.34" />
+          <line x1="17.66" y1="17.66" x2="19.07" y2="19.07" />
+          <line x1="19.07" y1="4.93" x2="17.66" y2="6.34" />
+          <line x1="6.34" y1="17.66" x2="4.93" y2="19.07" />
+        </svg></button>
+      <button class="icon-btn" id="btn-sound-toggle" title="Toggle Sound"><svg class="nav-svg-icon" viewBox="0 0 26 24"
+          fill="none">
+          <path
+            d="M2.5 9.5C2.5 8.95 2.95 8.5 3.5 8.5H6.8L11.7 4.4C12.35 3.85 13.35 4.31 13.35 5.16V18.84C13.35 19.69 12.35 20.15 11.7 19.6L6.8 15.5H3.5C2.95 15.5 2.5 15.05 2.5 14.5V9.5Z"
+            fill="currentColor" />
+          <path d="M16 9.1C16.85 9.95 17.3 10.95 17.3 12C17.3 13.05 16.85 14.05 16 14.9" stroke="currentColor"
+            stroke-width="2" stroke-linecap="round" />
+          <path d="M18.6 6.6C20.05 8.05 20.8 9.9 20.8 12C20.8 14.1 20.05 15.95 18.6 17.4" stroke="currentColor"
+            stroke-width="2" stroke-linecap="round" />
+          <path d="M21.2 4.2C23.25 6.3 24.3 8.95 24.3 12C24.3 15.05 23.25 17.7 21.2 19.8" stroke="currentColor"
+            stroke-width="2" stroke-linecap="round" />
+        </svg></button>
       <button class="icon-btn" id="btn-rules" title="Game Rules & Help">ℹ️</button>
       <button class="icon-btn" id="btn-fullscreen" title="Toggle Fullscreen">⛶</button>
     </div>
@@ -53,18 +75,43 @@
         <div id="lobby-welcome-box" class="richup-setup-container richup-menu-container">
           <!-- Top 3D Branding & Navigation Bar -->
           <div class="richup-setup-topbar">
-            <button type="button" class="richup-top-btn" id="btn-login-main">LOG IN</button>
+            <div class="richup-top-actions richup-top-actions-left">
+              <button type="button" class="richup-top-btn" id="btn-theme-main"
+                onclick="document.getElementById('btn-theme-toggle').click()"
+                title="Toggle Light / Dark Board Mode"><svg class="nav-svg-icon" viewBox="0 0 24 24" fill="none"
+                  stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                  <circle cx="12" cy="12" r="5" fill="currentColor" stroke="none" />
+                  <line x1="12" y1="2" x2="12" y2="4" />
+                  <line x1="12" y1="20" x2="12" y2="22" />
+                  <line x1="2" y1="12" x2="4" y2="12" />
+                  <line x1="20" y1="12" x2="22" y2="12" />
+                  <line x1="4.93" y1="4.93" x2="6.34" y2="6.34" />
+                  <line x1="17.66" y1="17.66" x2="19.07" y2="19.07" />
+                  <line x1="19.07" y1="4.93" x2="17.66" y2="6.34" />
+                  <line x1="6.34" y1="17.66" x2="4.93" y2="19.07" />
+                </svg></button>
+              <button type="button" class="richup-top-btn" id="btn-sound-main"
+                onclick="document.getElementById('btn-sound-toggle').click()" title="Toggle Sound"><svg
+                  class="nav-svg-icon" viewBox="0 0 26 24" fill="none">
+                  <path
+                    d="M2.5 9.5C2.5 8.95 2.95 8.5 3.5 8.5H6.8L11.7 4.4C12.35 3.85 13.35 4.31 13.35 5.16V18.84C13.35 19.69 12.35 20.15 11.7 19.6L6.8 15.5H3.5C2.95 15.5 2.5 15.05 2.5 14.5V9.5Z"
+                    fill="currentColor" />
+                  <path d="M16 9.1C16.85 9.95 17.3 10.95 17.3 12C17.3 13.05 16.85 14.05 16 14.9" stroke="currentColor"
+                    stroke-width="2" stroke-linecap="round" />
+                  <path d="M18.6 6.6C20.05 8.05 20.8 9.9 20.8 12C20.8 14.1 20.05 15.95 18.6 17.4" stroke="currentColor"
+                    stroke-width="2" stroke-linecap="round" />
+                  <path d="M21.2 4.2C23.25 6.3 24.3 8.95 24.3 12C24.3 15.05 23.25 17.7 21.2 19.8" stroke="currentColor"
+                    stroke-width="2" stroke-linecap="round" />
+                </svg></button>
+              <button type="button" class="richup-top-btn" id="btn-how-to-play-main"
+                onclick="document.getElementById('btn-rules').click()" title="Game Rules">RULES ℹ️</button>
+            </div>
             <div class="richup-setup-header">
               <div class="richup-3d-title">Richup.io</div>
               <div class="richup-setup-subtitle">MULTIPLAYER MONOPOLY</div>
             </div>
-            <div class="richup-top-actions">
-              <button type="button" class="richup-top-btn" id="btn-theme-main"
-                onclick="document.getElementById('btn-theme-toggle').click()" title="Toggle Light / Dark Board Mode"><svg class="nav-svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="5" fill="currentColor" stroke="none"/><line x1="12" y1="2" x2="12" y2="4"/><line x1="12" y1="20" x2="12" y2="22"/><line x1="2" y1="12" x2="4" y2="12"/><line x1="20" y1="12" x2="22" y2="12"/><line x1="4.93" y1="4.93" x2="6.34" y2="6.34"/><line x1="17.66" y1="17.66" x2="19.07" y2="19.07"/><line x1="19.07" y1="4.93" x2="17.66" y2="6.34"/><line x1="6.34" y1="17.66" x2="4.93" y2="19.07"/></svg></button>
-              <button type="button" class="richup-top-btn" id="btn-sound-main"
-                onclick="document.getElementById('btn-sound-toggle').click()" title="Toggle Sound"><svg class="nav-svg-icon" viewBox="0 0 26 24" fill="none"><path d="M2.5 9.5C2.5 8.95 2.95 8.5 3.5 8.5H6.8L11.7 4.4C12.35 3.85 13.35 4.31 13.35 5.16V18.84C13.35 19.69 12.35 20.15 11.7 19.6L6.8 15.5H3.5C2.95 15.5 2.5 15.05 2.5 14.5V9.5Z" fill="currentColor"/><path d="M16 9.1C16.85 9.95 17.3 10.95 17.3 12C17.3 13.05 16.85 14.05 16 14.9" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M18.6 6.6C20.05 8.05 20.8 9.9 20.8 12C20.8 14.1 20.05 15.95 18.6 17.4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M21.2 4.2C23.25 6.3 24.3 8.95 24.3 12C24.3 15.05 23.25 17.7 21.2 19.8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
-              <button type="button" class="richup-top-btn" id="btn-how-to-play-main"
-                onclick="document.getElementById('btn-rules').click()" title="Game Rules">RULES ℹ️</button>
+            <div class="richup-top-actions richup-top-actions-right">
+              <button type="button" class="richup-top-btn account-top-btn" id="btn-login-main">LOG IN</button>
             </div>
           </div>
 
@@ -120,19 +167,19 @@
                   <div class="richup-segmented-pill privacy-toggle-group" id="privacy-toggle-create">
                     <button type="button" class="privacy-btn seg-opt active" id="btn-privacy-private" data-val="false"
                       data-value="false">
-                      🔒 Private (Invite Only)
+                      Private (Invite Only)
                     </button>
                     <span class="seg-divider">/</span>
                     <button type="button" class="privacy-btn seg-opt" id="btn-privacy-public" data-val="true"
                       data-value="true">
-                      🌐 Public (Listed in Browser)
+                      Public (Listed in Browser)
                     </button>
                   </div>
                   <input type="hidden" id="input-room-public" value="false">
                 </div>
 
                 <button class="btn-richup-main-action" id="btn-create-room">
-                  <span>Create Game Room</span> 🚀
+                  <span>Create Game Room</span>
                 </button>
               </div>
 
@@ -205,7 +252,8 @@
         <div class="richup-setup-container">
           <!-- Top 3D Branding & Navigation Bar -->
           <div class="richup-setup-topbar">
-            <button type="button" class="richup-top-btn" id="btn-login-dummy">LOG IN</button>
+            <button type="button" class="richup-top-btn btn-back-lobby" id="btn-back-top" title="Return to Main Menu">←
+              BACK</button>
             <div class="richup-setup-header">
               <div class="richup-3d-title clickable-title" id="richup-logo-home" title="Return to Main Menu">Richup.io
               </div>
@@ -219,8 +267,9 @@
                 <span class="copy-toast" id="copy-code-toast" style="display:none;">Copied!</span>
               </div>
             </div>
-            <button type="button" class="richup-top-btn btn-back-lobby" id="btn-back-top" title="Return to Main Menu">←
-              BACK</button>
+            <div class="richup-top-actions richup-top-actions-right">
+              <button type="button" class="richup-top-btn account-top-btn" id="btn-login-dummy">LOG IN</button>
+            </div>
           </div>
 
           <!-- Setup Main Workspace (shifts left on desktop when Alliances is active) -->
@@ -943,16 +992,46 @@
   <!-- Richup-Style Floating Login Popover (Gmail / Google Only) -->
   <div class="richup-login-popover-backdrop" id="modal-login">
     <div class="richup-login-popover" id="richup-login-popover">
-      <!-- Logged-in Account View -->
-      <div id="gmail-logged-in-view" style="display:none; text-align:center;">
-        <div id="gmail-profile-avatar" class="gmail-avatar-circle">G</div>
-        <div id="gmail-profile-name" style="font-size:1.05rem; font-weight:800; color:#fff; margin-top:10px;"></div>
-        <div id="gmail-profile-email" style="font-size:0.8rem; color:#94a3b8; margin-bottom:14px;"></div>
-        <div style="display:flex; gap:8px; justify-content:center;">
-          <button type="button" class="btn-secondary" id="btn-gmail-switch"
-            style="flex:1; padding:9px; font-size:0.82rem;">Switch Gmail</button>
-          <button type="button" class="btn-danger" id="btn-gmail-logout"
-            style="flex:1; padding:9px; font-size:0.82rem;">Sign Out</button>
+      <!-- Logged-in Account Menu View (Matching Richup Screenshot) -->
+      <div id="gmail-logged-in-view" class="account-menu-view" style="display:none;">
+        <div class="account-menu-header">
+          <div class="account-avatar-ring">
+            <div id="gmail-profile-avatar" class="gmail-avatar-circle account-menu-avatar">G</div>
+          </div>
+          <div id="gmail-profile-name" class="account-menu-name"></div>
+          <div id="gmail-profile-email" class="account-menu-sub"></div>
+        </div>
+
+        <div class="account-menu-divider"></div>
+
+        <div class="account-menu-list">
+          <button type="button" class="account-menu-item" id="btn-open-profile">
+            <svg class="account-menu-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+              <circle cx="12" cy="7" r="4"></circle>
+            </svg>
+            <span>Your profile</span>
+          </button>
+          <div class="account-menu-divider"></div>
+          <button type="button" class="account-menu-item" id="btn-open-settings">
+            <svg class="account-menu-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="3"></circle>
+              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+            </svg>
+            <span>Settings</span>
+          </button>
+          <div class="account-menu-divider"></div>
+        </div>
+
+        <div class="account-menu-footer">
+          <button type="button" class="btn-signout-richup" id="btn-gmail-logout">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+              <polyline points="16 17 21 12 16 7"></polyline>
+              <line x1="21" y1="12" x2="9" y2="12"></line>
+            </svg>
+            <span>Sign out</span>
+          </button>
         </div>
       </div>
 
@@ -993,6 +1072,31 @@
             </div>
           </div>
         </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Your Profile Statistics Modal -->
+  <div class="modal-backdrop" id="modal-profile">
+    <div class="modal account-submodal">
+      <div class="modal-header">
+        <div class="modal-title">👤 Your Profile</div>
+        <button class="modal-close" onclick="game.closeModal('modal-profile')">✕</button>
+      </div>
+      <div class="modal-body" id="profile-modal-body"></div>
+    </div>
+  </div>
+
+  <!-- Settings Modal -->
+  <div class="modal-backdrop" id="modal-settings">
+    <div class="modal account-submodal">
+      <div class="modal-header">
+        <div class="modal-title">⚙️ Settings</div>
+        <button class="modal-close" onclick="game.closeModal('modal-settings')">✕</button>
+      </div>
+      <div class="modal-body settings-upcoming-body">
+        <div class="settings-upcoming-icon">🚧</div>
+        <div class="settings-upcoming-text">Upcoming</div>
       </div>
     </div>
   </div>

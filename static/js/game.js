@@ -4615,6 +4615,17 @@ class RichupGame {
     const sortedPlayers = [...this.gameState.players].sort((a, b) => b.net_worth - a.net_worth);
     const winner = sortedPlayers[0];
 
+    // Record game stats for signed-in account (once per finished match)
+    const matchKey = `${this.roomId || 'room'}_${this.gameState.current_round || 0}_${winner ? winner.id : 'none'}`;
+    if (this.gmailUser && this._recordedGameOverKey !== matchKey) {
+      const me = this.gameState.players.find(p => p.id === this.playerId);
+      if (me) {
+        const won = !!(winner && (winner.id === me.id || (this.gameState.settings?.game_mode === 'alliances' && winner.team_id && winner.team_id === me.team_id)));
+        this.recordAccountGameResult(won);
+        this._recordedGameOverKey = matchKey;
+      }
+    }
+
     content.innerHTML = `
       <div style="text-align:center;padding:10px 0;">
         <div style="font-size:3.5rem;margin-bottom:6px;">🏆</div>
@@ -4768,6 +4779,31 @@ class RichupGame {
       logoutBtn.addEventListener('click', () => this.signOutGmail());
     }
 
+    const profileBtn = document.getElementById('btn-open-profile');
+    if (profileBtn) {
+      profileBtn.addEventListener('click', () => {
+        this.closeModal('modal-login');
+        this.openProfileModal();
+      });
+    }
+
+    const settingsBtn = document.getElementById('btn-open-settings');
+    if (settingsBtn) {
+      settingsBtn.addEventListener('click', () => {
+        this.closeModal('modal-login');
+        this.openModal('modal-settings');
+      });
+    }
+
+    ['modal-profile', 'modal-settings'].forEach(mid => {
+      const bd = document.getElementById(mid);
+      if (bd) {
+        bd.addEventListener('click', (e) => {
+          if (e.target === bd) this.closeModal(mid);
+        });
+      }
+    });
+
     // Load Firebase / Google OAuth config from server
     fetch('/api/auth/config')
       .then(r => r.json())
@@ -4881,7 +4917,7 @@ class RichupGame {
       const emailEl = document.getElementById('gmail-profile-email');
       if (avatarEl) {
         if (this.gmailUser.picture) {
-          avatarEl.innerHTML = `<img src="${this.escapeHtml(this.gmailUser.picture)}" alt="Avatar">`;
+          avatarEl.innerHTML = `<img src="${this.escapeHtml(this.gmailUser.picture)}" alt="Avatar" referrerpolicy="no-referrer">`;
         } else {
           avatarEl.textContent = (this.gmailUser.name || this.gmailUser.email || 'G')[0].toUpperCase();
         }
@@ -4962,15 +4998,97 @@ class RichupGame {
     this.showToast('Signed out of Gmail');
   }
 
+  getAccountStats(email) {
+    const key = (email || '').toLowerCase();
+    if (!key) return { played: 0, won: 0, lost: 0 };
+    try {
+      const all = JSON.parse(localStorage.getItem('richup_account_stats') || '{}');
+      const s = all[key] || {};
+      return {
+        played: Number(s.played) || 0,
+        won: Number(s.won) || 0,
+        lost: Number(s.lost) || 0
+      };
+    } catch (e) {
+      return { played: 0, won: 0, lost: 0 };
+    }
+  }
+
+  recordAccountGameResult(won) {
+    if (!this.gmailUser || !this.gmailUser.email) return;
+    const key = this.gmailUser.email.toLowerCase();
+    try {
+      const all = JSON.parse(localStorage.getItem('richup_account_stats') || '{}');
+      const curr = all[key] || { played: 0, won: 0, lost: 0 };
+      curr.played = (Number(curr.played) || 0) + 1;
+      if (won) {
+        curr.won = (Number(curr.won) || 0) + 1;
+      } else {
+        curr.lost = (Number(curr.lost) || 0) + 1;
+      }
+      all[key] = curr;
+      localStorage.setItem('richup_account_stats', JSON.stringify(all));
+    } catch (e) {}
+  }
+
+  openProfileModal() {
+    const body = document.getElementById('profile-modal-body');
+    if (!body) return;
+    const user = this.gmailUser || { name: this.playerName || 'Guest', email: '', picture: '' };
+    const displayName = user.name || (user.email ? user.email.split('@')[0] : 'Player');
+    const initial = (displayName[0] || 'G').toUpperCase();
+    const stats = this.getAccountStats(user.email);
+    const winRate = stats.played > 0 ? Math.round((stats.won / stats.played) * 100) : 0;
+
+    const avatarHtml = user.picture
+      ? `<div class="gmail-avatar-circle profile-hero-avatar"><img src="${this.escapeHtml(user.picture)}" alt="Avatar" referrerpolicy="no-referrer"></div>`
+      : `<div class="gmail-avatar-circle profile-hero-avatar">${this.escapeHtml(initial)}</div>`;
+
+    body.innerHTML = `
+      <div class="profile-hero">
+        ${avatarHtml}
+        <div style="min-width:0; flex:1;">
+          <div style="font-size:1.1rem; font-weight:800; color:#fff; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${this.escapeHtml(displayName)}</div>
+          <div style="font-size:0.8rem; color:#94a3b8; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${this.escapeHtml(user.email || '')}</div>
+        </div>
+      </div>
+      <div class="profile-stats-grid">
+        <div class="profile-stat-card">
+          <div class="profile-stat-value">${stats.played}</div>
+          <div class="profile-stat-label">Games Played</div>
+        </div>
+        <div class="profile-stat-card">
+          <div class="profile-stat-value win">${stats.won}</div>
+          <div class="profile-stat-label">Games Won</div>
+        </div>
+        <div class="profile-stat-card">
+          <div class="profile-stat-value loss">${stats.lost}</div>
+          <div class="profile-stat-label">Games Lost</div>
+        </div>
+        <div class="profile-stat-card">
+          <div class="profile-stat-value rate">${winRate}%</div>
+          <div class="profile-stat-label">Win Rate</div>
+        </div>
+      </div>
+    `;
+    this.openModal('modal-profile');
+  }
+
   updateLoginButtonUI() {
-    const label = this.gmailUser
-      ? `📧 ${this.escapeHtml(this.gmailUser.name || this.gmailUser.email.split('@')[0])}`
-      : 'LOG IN';
+    let label = 'LOG IN';
+    if (this.gmailUser) {
+      const displayName = this.gmailUser.name || this.gmailUser.email.split('@')[0];
+      const initial = (displayName[0] || 'G').toUpperCase();
+      const pfpHtml = this.gmailUser.picture
+        ? `<img class="account-top-pfp" src="${this.escapeHtml(this.gmailUser.picture)}" alt="" referrerpolicy="no-referrer">`
+        : `<span class="account-top-pfp-fallback">${this.escapeHtml(initial)}</span>`;
+      label = `${pfpHtml}<span>${this.escapeHtml(displayName)}</span>`;
+    }
     ['btn-login-main', 'btn-login-dummy'].forEach(id => {
       const btn = document.getElementById(id);
       if (btn) {
         btn.innerHTML = label;
-        btn.title = this.gmailUser ? `Signed in as ${this.gmailUser.email}` : 'Sign in with Gmail';
+        btn.title = this.gmailUser ? `Account: ${this.gmailUser.email}` : 'Sign in with Gmail';
       }
     });
   }
