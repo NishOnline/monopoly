@@ -640,11 +640,16 @@ async def handle_ws(request):
                         meta = socket_meta.get(ws, {})
                         if not meta.get("is_spectator"):
                             p = room.players.get(current_player_id)
-                            if p and room.state == "PLAYING" and not p.get("is_bot") and not p.get("is_bankrupt"):
-                                p["connected"] = False
-                                p["disconnect_deadline"] = time.time() + 100.0
-                                room.log(f"⚠️ {p['name']} disconnected! 100s timer started.", "warning", "🔌", current_player_id)
-                                await broadcast_room(current_room_id)
+                            if p and not p.get("is_bot") and not p.get("is_bankrupt") and p.get("connected", True):
+                                has_bots = any(other.get("is_bot") for oid, other in room.players.items() if oid != current_player_id)
+                                other_humans = any(not other.get("is_bot") for oid, other in room.players.items() if oid != current_player_id)
+                                is_bot_only = has_bots and not other_humans
+                                if room.state == "PLAYING" or is_bot_only:
+                                    grace = 10.0 if is_bot_only else 100.0
+                                    p["connected"] = False
+                                    p["disconnect_deadline"] = time.time() + grace
+                                    room.log(f"⚠️ {p['name']} disconnected! {int(grace)}s timer started.", "warning", "🔌", current_player_id)
+                                    await broadcast_room(current_room_id)
 
                 elif action == "LEAVE_ROOM":
                     room.remove_player(current_player_id)
@@ -678,10 +683,15 @@ async def handle_ws(request):
                 if not meta.get("is_spectator") and not has_active_socket:
                     p = room.players.get(pid)
                     if p:
-                        if room.state == "PLAYING" and not p.get("is_bot") and not p.get("is_bankrupt"):
-                            p["connected"] = False
-                            p["disconnect_deadline"] = time.time() + 100.0
-                            room.log(f"⚠️ {p['name']} disconnected! 100s timer started.", "warning", "🔌", pid)
+                        has_bots = any(other.get("is_bot") for oid, other in room.players.items() if oid != pid)
+                        other_humans = any(not other.get("is_bot") for oid, other in room.players.items() if oid != pid)
+                        is_bot_only = has_bots and not other_humans
+                        if (room.state == "PLAYING" or is_bot_only) and not p.get("is_bot") and not p.get("is_bankrupt"):
+                            if p.get("connected", True) or not p.get("disconnect_deadline"):
+                                grace = 10.0 if is_bot_only else 100.0
+                                p["connected"] = False
+                                p["disconnect_deadline"] = time.time() + grace
+                                room.log(f"⚠️ {p['name']} disconnected! {int(grace)}s timer started.", "warning", "🔌", pid)
                         else:
                             room.remove_player(pid)
                 if not check_and_cleanup_room(rid):
@@ -715,7 +725,7 @@ async def game_tick_loop():
                             deadline = p.get("disconnect_deadline")
                             if deadline and now >= deadline:
                                 p["disconnect_deadline"] = None
-                                room.log(f"💀 {p['name']} failed to reconnect within 100s and was bankrupted.", "bankrupt", "💀", pid)
+                                room.log(f"💀 {p['name']} failed to reconnect in time and was bankrupted.", "bankrupt", "💀", pid)
                                 if room.state == "PLAYING":
                                     room.declare_bankruptcy(pid)
                                 else:

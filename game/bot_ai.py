@@ -30,6 +30,12 @@ GROUP_TIER_RANK: Dict[str, int] = {
     "utility": 3
 }
 
+# Exact two-dice sum probabilities (2..12)
+DICE_DIST: Dict[int, float] = {
+    2: 1 / 36, 3: 2 / 36, 4: 3 / 36, 5: 4 / 36, 6: 5 / 36, 7: 6 / 36,
+    8: 5 / 36, 9: 4 / 36, 10: 3 / 36, 11: 2 / 36, 12: 1 / 36
+}
+
 
 class BotAI:
     def __init__(self, room):
@@ -58,8 +64,127 @@ class BotAI:
             return 450
         elif diff == "balanced":
             return 220
-        else:  # determined: aggressive capital efficiency
-            return 110
+        else:  # determined: risk-aware dice-exposure reserve
+            return self._determined_reserve(bot)
+
+    def _is_teammate(self, pid_a: str, pid_b: str) -> bool:
+        if pid_a == pid_b:
+            return True
+        if self.room.settings.get("game_mode") != "alliances":
+            return False
+        pa = self.room.players.get(pid_a)
+        pb = self.room.players.get(pid_b)
+        return bool(pa and pb and pa.get("team_id") and pa.get("team_id") == pb.get("team_id"))
+
+    def _dice_exposure(self, bot: Dict[str, Any]) -> Tuple[float, int, int]:
+        """Returns (expected_next_roll_rent, worst_next_roll_rent, max_board_opp_rent) for bot."""
+        n = len(self.room.board_tiles)
+        if n == 0:
+            return 0.0, 0, 0
+        pos = bot.get("position", 0)
+        exp_next = 0.0
+        worst_next = 0
+        for d, prob in DICE_DIST.items():
+            tid = (pos + d) % n
+            owner_id = self.room.tile_states[tid].get("owner")
+            if owner_id and not self._is_teammate(bot["id"], owner_id):
+                r = self.room.calculate_rent(tid, d)
+                exp_next += prob * r
+                if r > worst_next:
+                    worst_next = r
+
+        max_board = 0
+        for tid in range(n):
+            owner_id = self.room.tile_states[tid].get("owner")
+            if owner_id and not self._is_teammate(bot["id"], owner_id):
+                r = self.room.calculate_rent(tid, 7)
+                if r > max_board:
+                    max_board = r
+        return exp_next, worst_next, max_board
+
+    def _determined_reserve(self, bot: Dict[str, Any]) -> int:
+        """RUAP-inspired exposure-based cash reserve for determined bot."""
+        exp_next, worst_next, max_board = self._dice_exposure(bot)
+        mort_mult = 1.0 if self.room.settings.get("mortgage_enabled", True) else 1.45
+        raw = 0.45 * exp_next + 0.35 * max(worst_next, max_board * 0.35) * mort_mult
+        return max(60, min(420, int(round(raw))))
+
+    def _raisable_cash(self, bot: Dict[str, Any]) -> int:
+        """Cash bot can raise via mortgaging unbuilt properties or selling houses."""
+        mort_on = self.room.settings.get("mortgage_enabled", True)
+        total = 0
+        for tid in bot.get("properties", []):
+            st = self.room.tile_states[tid]
+            tile = self.room.board_tiles[tid]
+            houses = st.get("houses", 0)
+            if houses > 0:
+                total += (houses * tile.get("house_cost", 100)) // 2
+            elif mort_on and not st.get("mortgaged", False):
+                total += self.room.get_property_mortgage_value(tid)
+        return total
+
+    def _unowned_buyable_ratio(self) -> float:
+        buyable = 0
+        unowned = 0
+        for tid, tile in enumerate(self.room.board_tiles):
+            if tile.get("type") in ("property", "railroad", "utility"):
+                buyable += 1
+                if not self.room.tile_states[tid].get("owner"):
+                    unowned += 1
+        return (unowned / buyable) if buyable > 0 else 0.0
+
+    def _determined_block_value(self, tid: int, bot_id: str) -> float:
+        """RUAP-inspired strategic valuation of a tile for determined bot."""
+        tile = self.room.board_tiles[tid]
+        price = float(tile.get("price", 100))
+        t_type = tile.get("type")
+        group = tile.get("group")
+
+        if t_type == "railroad":
+            my_rr = sum(
+                1 for i, t in enumerate(self.room.board_tiles)
+                if t.get("type") == "railroad" and self.room.tile_states[i].get("owner") == bot_id
+            )
+            opp_has_two = any(
+                sum(
+                    1 for i, t in enumerate(self.room.board_tiles)
+                    if t.get("type") == "railroad" and self.room.tile_states[i].get("owner") == pid
+                ) >= 2
+                for pid, p in self.room.players.items()
+                if pid != bot_id and not p.get("is_bankrupt")
+            )
+            mult = 0.85 + 0.18 * my_rr + (0.18 if opp_has_two else 0.0)
+            return price * mult
+
+        if t_type == "utility":
+            my_ut = sum(
+                1 for i, t in enumerate(self.room.board_tiles)
+                if t.get("type") == "utility" and self.room.tile_states[i].get("owner") == bot_id
+            )
+            return price * (0.80 + 0.25 * my_ut)
+
+        rank = GROUP_TIER_RANK.get(group, 5)
+        mult = 0.85 + 0.03 * rank
+        if group and group in self.room.color_groups:
+            g_tiles = self.room.color_groups[group]["tiles"]
+            my_cnt = sum(1 for i in g_tiles if self.room.tile_states[i].get("owner") == bot_id)
+            if my_cnt == len(g_tiles) - 1:
+                mult += 1.35  # Completes monopoly
+            elif my_cnt >= 1 and all(
+                self.room.tile_states[i].get("owner") in (None, bot_id) for i in g_tiles
+            ):
+                mult += 0.45  # Clear path to monopoly
+
+            for pid, p in self.room.players.items():
+                if pid != bot_id and not p.get("is_bankrupt"):
+                    opp_cnt = sum(1 for i in g_tiles if self.room.tile_states[i].get("owner") == pid)
+                    if opp_cnt == len(g_tiles) - 1:
+                        mult += 0.75  # Blocking opponent's monopoly
+                        break
+
+        if self._unowned_buyable_ratio() < 0.30:
+            mult += 0.10
+        return price * mult
 
     def send_reaction(self, bot: Dict[str, Any], emoji: str):
         """Dispatches an interactive floating reaction bubble on behalf of the bot."""
@@ -125,21 +250,42 @@ class BotAI:
         # Handle Jail
         if curr["in_jail"] and self.room.turn_phase == "WAITING_ROLL":
             diff = self.get_difficulty()
-            if curr["jail_cards"] > 0:
-                self.room.use_jail_card(curr["id"])
-                self.send_reaction(curr, "🔓")
-                self.last_action_time = now
-                return True
-            elif curr["cash"] >= 350 or (diff == "determined" and curr["cash"] >= 200 and self.room.current_round >= 4):
-                # Determined bots pay fine early if they need to stay mobile on the board
-                self.room.pay_jail_fine(curr["id"])
-                self.send_reaction(curr, "💸")
-                self.last_action_time = now + 0.8
-                return True
-            else:
+            if diff == "determined":
+                # RUAP Smart Prison: on last turn roll (free release); early game leave when unowned >= 25% and board danger is low
+                jail_turns = curr.get("jail_turns", 0)
+                if jail_turns < 2:
+                    unowned_ratio = self._unowned_buyable_ratio()
+                    exp_next, _, _ = self._dice_exposure(curr)
+                    safe_outside = exp_next < max(45.0, curr["cash"] * 0.05)
+                    if unowned_ratio >= 0.25 and safe_outside:
+                        if curr["jail_cards"] > 0:
+                            self.room.use_jail_card(curr["id"])
+                            self.send_reaction(curr, "🔓")
+                            self.last_action_time = now
+                            return True
+                        elif curr["cash"] >= 140:
+                            self.room.pay_jail_fine(curr["id"])
+                            self.send_reaction(curr, "💸")
+                            self.last_action_time = now + 0.8
+                            return True
                 self.room.roll_dice(curr["id"])
                 self.last_action_time = now + 1.2
                 return True
+            else:
+                if curr["jail_cards"] > 0:
+                    self.room.use_jail_card(curr["id"])
+                    self.send_reaction(curr, "🔓")
+                    self.last_action_time = now
+                    return True
+                elif curr["cash"] >= 350:
+                    self.room.pay_jail_fine(curr["id"])
+                    self.send_reaction(curr, "💸")
+                    self.last_action_time = now + 0.8
+                    return True
+                else:
+                    self.room.roll_dice(curr["id"])
+                    self.last_action_time = now + 1.2
+                    return True
 
         # Proactive Trading: Bot considers initiating a trade deal on its turn
         if self.room.turn_phase in ["WAITING_ROLL", "WAITING_END_TURN"]:
@@ -268,26 +414,77 @@ class BotAI:
         price = tile.get("price", 0)
         diff = self.get_difficulty()
 
-        if bot["cash"] < price:
-            self.room.decline_and_auction(bot["id"])
-            return
-
-        # Check if this property completes a monopoly
+        # Check if this property completes a monopoly or blocks an opponent's monopoly
         group = tile.get("group")
         completes_monopoly = False
+        blocks_opp = False
         if group and group in self.room.color_groups:
             tiles_in_group = self.room.color_groups[group]["tiles"]
             owned = sum(1 for tid in tiles_in_group if self.room.tile_states[tid]["owner"] == bot["id"])
             if owned == len(tiles_in_group) - 1:
                 completes_monopoly = True
+            for pid, p in self.room.players.items():
+                if pid != bot["id"] and not p.get("is_bankrupt"):
+                    if sum(1 for tid in tiles_in_group if self.room.tile_states[tid]["owner"] == pid) == len(tiles_in_group) - 1:
+                        blocks_opp = True
+                        break
+
+        if diff == "determined":
+            auctions_on = self.room.settings.get("property_auctions", True)
+            val = self._determined_block_value(tile_id, bot["id"])
+            reserve = self._determined_reserve(bot)
+            raisable = self._raisable_cash(bot)
+
+            # Bargain auction: if no opponent can afford 75% of price and it's not critical, win it cheaper
+            if auctions_on and not completes_monopoly and not blocks_opp:
+                max_opp_cash = max(
+                    (p["cash"] for pid, p in self.room.players.items() if pid != bot["id"] and not p.get("is_bankrupt")),
+                    default=0
+                )
+                if max_opp_cash + 10 < int(price * 0.75):
+                    self.room.decline_and_auction(bot["id"])
+                    return
+
+            # If short on cash for a monopoly-completing or blocking buy, mortgage spare non-set properties
+            if (completes_monopoly or blocks_opp) and bot["cash"] < price + 20 and self.room.settings.get("mortgage_enabled", True):
+                need = price + 20 - bot["cash"]
+                spare_tids = [
+                    tid for tid in list(bot.get("properties", []))
+                    if not self.room.tile_states[tid].get("mortgaged")
+                    and self.room.tile_states[tid].get("houses", 0) == 0
+                    and not self.room.has_monopoly(bot["id"], self.room.board_tiles[tid].get("group"))
+                ]
+                spare_tids.sort(key=lambda t: self._determined_block_value(t, bot["id"]))
+                if sum(self.room.get_property_mortgage_value(t) for t in spare_tids) >= need:
+                    for tid in spare_tids:
+                        if bot["cash"] >= price + 20:
+                            break
+                        self.room.mortgage_property(bot["id"], tid)
+
+            if bot["cash"] < price:
+                self.room.decline_and_auction(bot["id"])
+                return
+
+            should_buy = (
+                (bot["cash"] - price >= reserve)
+                or ((completes_monopoly or blocks_opp) and bot["cash"] - price >= 20)
+                or (val >= price * 1.55 and bot["cash"] - price + raisable * 0.5 >= reserve and bot["cash"] - price >= 20)
+            )
+            if should_buy:
+                self.room.buy_property(bot["id"])
+                if completes_monopoly:
+                    self.send_reaction(bot, "✨")
+            else:
+                self.room.decline_and_auction(bot["id"])
+            return
+
+        if bot["cash"] < price:
+            self.room.decline_and_auction(bot["id"])
+            return
 
         should_buy = False
         if completes_monopoly:
             should_buy = True
-        elif diff == "determined":
-            # Determined buys nearly every landed property if it leaves a small buffer,
-            # knowing properties serve as trading chips or monopoly blocks.
-            should_buy = (bot["cash"] >= price + 30)
         elif diff == "balanced":
             should_buy = (bot["cash"] >= price + 100)
         else:  # conscious: casual/careful with cash
@@ -296,7 +493,7 @@ class BotAI:
         if should_buy and bot["cash"] >= price:
             self.room.buy_property(bot["id"])
             if completes_monopoly:
-                self.send_reaction(bot, "🎉" if diff != "determined" else "✨")
+                self.send_reaction(bot, "🎉")
         else:
             self.room.decline_and_auction(bot["id"])
 
@@ -338,15 +535,16 @@ class BotAI:
 
         # Calculate max valuation based on difficulty & tactical situation
         if diff == "determined":
+            val = self._determined_block_value(auction["tile_id"], bot["id"])
             if completes_bot_mono:
-                # Determined will spend up to 175% to secure a monopoly!
-                max_bid = int(base_price * 1.75)
+                max_bid = max(int(base_price * 1.85), int(val * 1.1))
+                min_cash_buffer = 20
             elif completes_opp_mono:
-                # Ruthlessly snipe or drive up price so opponent pays top dollar!
-                max_bid = int(base_price * 1.35)
+                max_bid = max(int(base_price * 1.65), int(val))
+                min_cash_buffer = 20
             else:
-                max_bid = int(base_price * 0.95)
-            min_cash_buffer = 40
+                max_bid = int(val)
+                min_cash_buffer = max(40, int(self._determined_reserve(bot) * 0.6))
         elif diff == "balanced":
             if completes_bot_mono:
                 max_bid = int(base_price * 1.4)
@@ -363,7 +561,10 @@ class BotAI:
             min_cash_buffer = 200
 
         highest = auction.get("highest_bid", 0)
-        next_bid = highest + 10 if highest > 0 else max(10, base_price // 2)
+        if diff == "determined" and highest == 0 and max_bid > int(base_price * 0.6):
+            next_bid = min(max_bid, max(10, int(base_price * 0.35)))
+        else:
+            next_bid = highest + 10 if highest > 0 else max(10, base_price // 2)
 
         if next_bid <= max_bid and next_bid <= bot["cash"] - min_cash_buffer:
             return self.room.place_bid(bot["id"], next_bid)
@@ -592,8 +793,20 @@ class BotAI:
                         return self._negotiate_counter(bot, trade, extra_cash_demand=shortfall)
                 else:
                     # Sender gets a higher tier set than bot (e.g. Sender gets Orange, Bot gets Brown)
-                    # Determined demands heavy cash premium ($300+) to balance power
-                    shortfall = int((sender_rank - bot_rank) * 80 + 200)
+                    # Desperate late-game exception: if bot has 0 monopolies and game is late, accept fair mutual swap
+                    bot_monos = sum(
+                        1 for gk, grp in self.room.color_groups.items()
+                        if grp.get("name") not in ["Railroads", "Utilities", "Airports"]
+                        and self.room.has_monopoly(bot["id"], gk)
+                    )
+                    is_late = self.room.current_round >= 12 or self._unowned_buyable_ratio() <= 0.12
+                    if bot_monos == 0 and is_late and offer_val >= request_val * 0.85:
+                        self.room.respond_to_trade(bot["id"], trade["id"], accept=True)
+                        self.send_reaction(bot, "🤝")
+                        return True
+
+                    # Otherwise demand heavy cash premium to balance power
+                    shortfall = int((sender_rank - bot_rank) * 90 + 200)
                     if offer_cash >= shortfall:
                         self.room.respond_to_trade(bot["id"], trade["id"], accept=True)
                         self.send_reaction(bot, "🤝")
@@ -618,8 +831,11 @@ class BotAI:
                 self.room.respond_to_trade(bot["id"], trade["id"], accept=True)
                 self.send_reaction(bot, "🤝")
                 return True
-            elif 0.85 * request_val <= offer_val < 1.25 * request_val:
-                # Close trade: negotiate and ask for cash sweetener
+            elif 0.75 * request_val <= offer_val < 1.25 * request_val:
+                # Try asking for a set-advancing property from sender first, else ask for cash sweetener
+                set_prop = self._find_set_advancing_counter_prop(bot, sender, offer_props)
+                if set_prop is not None:
+                    return self._negotiate_counter(bot, trade, extra_cash_demand=0, extra_request_prop=set_prop)
                 needed = int(request_val * 1.2 - offer_val)
                 return self._negotiate_counter(bot, trade, extra_cash_demand=max(40, needed))
             else:
@@ -669,7 +885,30 @@ class BotAI:
                 self.room.respond_to_trade(bot["id"], trade["id"], accept=False)
                 return True
 
-    def _negotiate_counter(self, bot: Dict[str, Any], original_trade: Dict[str, Any], extra_cash_demand: int = 50, max_bot_cash: Optional[int] = None) -> bool:
+    def _find_set_advancing_counter_prop(self, bot: Dict[str, Any], sender: Dict[str, Any], already_offered: List[int]) -> Optional[int]:
+        """Finds a property owned by sender that completes or advances a color set for bot."""
+        offered_set = set(int(t) for t in already_offered)
+        best_tid = None
+        best_score = -1
+        for group_name, grp in self.room.color_groups.items():
+            if grp.get("name") in ["Railroads", "Utilities", "Airports"]:
+                continue
+            tiles = grp["tiles"]
+            if any(self.room.tile_states[t].get("houses", 0) > 0 for t in tiles):
+                continue
+            bot_owned = sum(1 for t in tiles if self.room.tile_states[t]["owner"] == bot["id"])
+            if bot_owned == 0:
+                continue
+            for tid in tiles:
+                if tid not in offered_set and self.room.tile_states[tid]["owner"] == sender["id"]:
+                    completes = 100 if bot_owned == len(tiles) - 1 else 0
+                    score = completes + GROUP_TIER_RANK.get(group_name, 5)
+                    if score > best_score:
+                        best_score = score
+                        best_tid = tid
+        return best_tid
+
+    def _negotiate_counter(self, bot: Dict[str, Any], original_trade: Dict[str, Any], extra_cash_demand: int = 50, max_bot_cash: Optional[int] = None, extra_request_prop: Optional[int] = None) -> bool:
         """Constructs and submits a counter-offer using negotiate_trade."""
         sender = self.room.players.get(original_trade["sender_id"])
         if not sender or sender["is_bankrupt"]:
@@ -679,6 +918,8 @@ class BotAI:
         # Invert roles: Bot becomes sender of counter-trade, original sender becomes receiver
         counter_offer_props = list(original_trade["request"].get("properties", []))
         counter_request_props = list(original_trade["offer"].get("properties", []))
+        if extra_request_prop is not None and extra_request_prop not in counter_request_props:
+            counter_request_props.append(extra_request_prop)
 
         counter_offer_cash = original_trade["request"].get("cash", 0)
         bot_cash_avail = max(0, bot["cash"])
@@ -741,8 +982,6 @@ class BotAI:
         """Upgrades monopolies with houses, hotels, and advanced shops according to rules and tier."""
         diff = self.get_difficulty()
         cash_reserve = self.get_cash_reserve(bot)
-        if bot["cash"] <= cash_reserve:
-            return False
 
         # Find all completed monopolies owned by the bot
         monopoly_groups = []
@@ -756,14 +995,66 @@ class BotAI:
         if not monopoly_groups:
             return False
 
-        # Sort monopolies so Determined builds Orange/Red/Yellow first
-        monopoly_groups.sort(key=lambda x: x[0], reverse=True)
+        # Sort monopolies so Determined builds highest marginal ROI / tier first
+        if diff == "determined":
+            def _group_roi(item):
+                rank, _, grp = item
+                tiles = grp["tiles"]
+                min_h = min(self.room.tile_states[t]["houses"] for t in tiles)
+                if min_h >= 5:
+                    return (-1.0, rank)
+                best_roi = 0.0
+                for tid in tiles:
+                    st = self.room.tile_states[tid]
+                    if st["houses"] == min_h and not st.get("mortgaged"):
+                        t_info = self.room.board_tiles[tid]
+                        h_cost = max(1, t_info.get("house_cost", 100))
+                        rents = t_info.get("rent", [0])
+                        curr_r = rents[min_h] if min_h < len(rents) else rents[-1]
+                        next_r = rents[min_h + 1] if (min_h + 1) < len(rents) else curr_r
+                        roi = (next_r - curr_r) / h_cost
+                        if roi > best_roi:
+                            best_roi = roi
+                return (best_roi * (0.9 + 0.02 * rank), rank)
+            monopoly_groups.sort(key=_group_roi, reverse=True)
+        else:
+            monopoly_groups.sort(key=lambda x: x[0], reverse=True)
+
+        # Determined: if a monopoly has < 3 houses and we lack cash above reserve, mortgage spare non-set properties to build
+        if diff == "determined" and self.room.settings.get("mortgage_enabled", True):
+            for _, grp_name, grp in monopoly_groups:
+                tiles = grp["tiles"]
+                min_h = min(self.room.tile_states[t]["houses"] for t in tiles)
+                if min_h < 3 and not any(self.room.tile_states[t].get("mortgaged") for t in tiles):
+                    for tid in tiles:
+                        if self.room.tile_states[tid]["houses"] == min_h:
+                            h_cost = self.room.board_tiles[tid].get("house_cost", 100)
+                            if bot["cash"] < h_cost + 60:
+                                spare_tids = [
+                                    t for t in list(bot.get("properties", []))
+                                    if not self.room.tile_states[t].get("mortgaged")
+                                    and self.room.tile_states[t].get("houses", 0) == 0
+                                    and not self.room.has_monopoly(bot["id"], self.room.board_tiles[t].get("group"))
+                                ]
+                                spare_tids.sort(key=lambda t: self._determined_block_value(t, bot["id"]))
+                                if bot["cash"] + sum(self.room.get_property_mortgage_value(t) for t in spare_tids) >= h_cost + 60:
+                                    for stid in spare_tids:
+                                        if bot["cash"] >= h_cost + 60:
+                                            break
+                                        self.room.mortgage_property(bot["id"], stid)
+                            if bot["cash"] >= h_cost + 60:
+                                res = self.room.build_house(bot["id"], tid)
+                                if res:
+                                    return True
+                            break
+
+        if bot["cash"] <= cash_reserve:
+            return False
 
         # ---------------- Phase 1: Build Houses to 3 ----------------
         # (Monopoly Math: 3 houses delivers the lethal inflection point in rent)
         for _, _, grp in monopoly_groups:
             tiles = grp["tiles"]
-            # Check even build: find tile with fewest houses
             min_houses = min(self.room.tile_states[t]["houses"] for t in tiles)
             if min_houses < 3:
                 for tid in tiles:
@@ -780,13 +1071,13 @@ class BotAI:
         # If advanced_shops enabled, construct shops to increase rent & mortgage resilience
         if self.room.settings.get("advanced_shops", True):
             for _, _, grp in monopoly_groups:
+                grp_min_houses = min(self.room.tile_states[t]["houses"] for t in grp["tiles"])
                 for tid in grp["tiles"]:
                     state = self.room.tile_states[tid]
                     t_info = self.room.board_tiles[tid]
                     s_cost = t_info.get("house_cost", 100)
                     if state.get("shops", 0) == 0:
-                        # Determined builds shops once houses reach 3; other tiers build if surplus cash
-                        if (diff == "determined" and min_houses >= 3) or (bot["cash"] >= s_cost + cash_reserve + 150):
+                        if (diff == "determined" and grp_min_houses >= 3) or (bot["cash"] >= s_cost + cash_reserve + 150):
                             if bot["cash"] >= s_cost + cash_reserve:
                                 res = self.room.build_shop(bot["id"], tid)
                                 if res:
@@ -811,13 +1102,33 @@ class BotAI:
 
     def _maybe_unmortgage(self, bot: Dict[str, Any]) -> bool:
         """Unmortgages owned properties when cash surplus allows."""
+        diff = self.get_difficulty()
         cash_reserve = self.get_cash_reserve(bot)
-        if bot["cash"] <= cash_reserve + 200:
+        if bot["cash"] <= cash_reserve + (80 if diff == "determined" else 200):
             return False
 
-        for tid in list(bot.get("properties", [])):
+        # Determined: if a monopoly still needs houses up to 3, prioritize unmortgaging its own tiles first and skip non-set unmortgaging
+        has_unbuilt_mono = False
+        if diff == "determined":
+            for gk, grp in self.room.color_groups.items():
+                if grp.get("name") not in ["Railroads", "Utilities", "Airports"] and self.room.has_monopoly(bot["id"], gk):
+                    if min(self.room.tile_states[t]["houses"] for t in grp["tiles"]) < 3:
+                        has_unbuilt_mono = True
+                        break
+
+        props = list(bot.get("properties", []))
+        if diff == "determined":
+            props.sort(key=lambda t: (
+                0 if self.room.has_monopoly(bot["id"], self.room.board_tiles[t].get("group")) else 1,
+                -self._determined_block_value(t, bot["id"])
+            ))
+
+        for tid in props:
             state = self.room.tile_states[tid]
             if state.get("mortgaged", False):
+                is_mono = self.room.has_monopoly(bot["id"], self.room.board_tiles[tid].get("group"))
+                if diff == "determined" and has_unbuilt_mono and not is_mono:
+                    continue
                 val = self.room.get_property_mortgage_value(tid)
                 cost = int(val * 1.1)
                 if bot["cash"] >= cost + cash_reserve:
@@ -848,18 +1159,22 @@ class BotAI:
                             self.room.resolve_debt(bot["id"])
                         return
 
-        # 2. Mortgage unmonopolized properties
-        for tid in list(bot.get("properties", [])):
-            state = self.room.tile_states[tid]
-            if not state["mortgaged"] and state["houses"] == 0 and state.get("shops", 0) == 0:
-                tile = self.room.board_tiles[tid]
-                group = tile.get("group")
-                if not self.room.has_monopoly(bot["id"], group):
-                    self.room.mortgage_property(bot["id"], tid)
-                    if bot["cash"] >= 0:
-                        if self.room.pending_debt:
-                            self.room.resolve_debt(bot["id"])
-                        return
+        # 2. Mortgage unmonopolized properties (determined: lowest strategic loss first)
+        unmono_tids = [
+            tid for tid in list(bot.get("properties", []))
+            if not self.room.tile_states[tid]["mortgaged"]
+            and self.room.tile_states[tid]["houses"] == 0
+            and self.room.tile_states[tid].get("shops", 0) == 0
+            and not self.room.has_monopoly(bot["id"], self.room.board_tiles[tid].get("group"))
+        ]
+        if self.get_difficulty() == "determined":
+            unmono_tids.sort(key=lambda t: self._determined_block_value(t, bot["id"]))
+        for tid in unmono_tids:
+            self.room.mortgage_property(bot["id"], tid)
+            if bot["cash"] >= 0:
+                if self.room.pending_debt:
+                    self.room.resolve_debt(bot["id"])
+                return
 
         # 3. Sell houses evenly across monopolies
         for tid in list(bot.get("properties", [])):
